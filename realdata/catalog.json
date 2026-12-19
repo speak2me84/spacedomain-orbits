@@ -1,0 +1,1605 @@
+{
+  "comment": "T-1038 curated real-object list (phase 1). norad = catalogue number; name = what the game shows (factual catalogue name, or a plain factual name); type = a key of 'types'; desc = our own text (never copied). Re-run fetch_celestrak.py after editing; keep it at about 300.",
+  "credit": "Orbital data: U.S. Space Force / USSPACECOM basic SSA data via Space-Track.org, distributed by CelesTrak (celestrak.org, T.S. Kelso). Positions are approximate and for entertainment only.",
+  "sources": [
+    {
+      "query": "GROUP",
+      "value": "stations"
+    },
+    {
+      "query": "GROUP",
+      "value": "science"
+    },
+    {
+      "query": "GROUP",
+      "value": "weather"
+    },
+    {
+      "query": "GROUP",
+      "value": "visual"
+    },
+    {
+      "query": "GROUP",
+      "value": "gps-ops"
+    },
+    {
+      "query": "GROUP",
+      "value": "glo-ops"
+    },
+    {
+      "query": "GROUP",
+      "value": "galileo"
+    },
+    {
+      "query": "GROUP",
+      "value": "beidou"
+    },
+    {
+      "query": "INTDES",
+      "value": "2023-029"
+    },
+    {
+      "query": "INTDES",
+      "value": "2024-005"
+    },
+    {
+      "query": "INTDES",
+      "value": "2026-160"
+    }
+  ],
+  "types": {
+    "station": {
+      "label": "Space station",
+      "desc": "A crewed orbiting laboratory. People live and work on board."
+    },
+    "telescope": {
+      "label": "Space telescope",
+      "desc": "An observatory above the air, which blurs and blocks much of the sky's light."
+    },
+    "science": {
+      "label": "Science satellite",
+      "desc": "Studies the Earth, the Sun or the wider universe from orbit."
+    },
+    "weather": {
+      "label": "Weather satellite",
+      "desc": "Watches clouds, storms and temperatures to help forecasters."
+    },
+    "navigation": {
+      "label": "Navigation satellite",
+      "desc": "Sends timing signals that receivers on the ground use to find their position."
+    },
+    "comms": {
+      "label": "Communications constellation",
+      "desc": "One of many small craft in low orbit that relay internet and phone traffic."
+    },
+    "earthobs": {
+      "label": "Earth observation",
+      "desc": "Photographs or scans the ground, the oceans and the ice."
+    },
+    "rocketbody": {
+      "label": "Rocket body",
+      "desc": "A spent upper stage left in orbit after a launch. It tumbles and catches sunlight."
+    },
+    "satellite": {
+      "label": "Satellite",
+      "desc": "A satellite in Earth orbit, bright enough to see by eye on a clear night."
+    }
+  },
+  "objects": [
+    {
+      "norad": 25544,
+      "name": "ISS",
+      "type": "station",
+      "desc": "The largest crewed station, built by five space agencies. It circles the Earth about every 93 minutes."
+    },
+    {
+      "norad": 48274,
+      "name": "China Space Station (Tianhe)",
+      "type": "station",
+      "desc": "A crewed station of three modules. Tianhe is its core module."
+    },
+    {
+      "norad": 20580,
+      "name": "Hubble Space Telescope",
+      "type": "telescope",
+      "desc": "A large optical telescope in low orbit since 1990, serviced five times by crews."
+    },
+    {
+      "norad": 23802,
+      "name": "POLAR",
+      "type": "science"
+    },
+    {
+      "norad": 25560,
+      "name": "SWAS",
+      "type": "science"
+    },
+    {
+      "norad": 25867,
+      "name": "Chandra X-ray Observatory",
+      "type": "telescope",
+      "desc": "An X-ray telescope on a long, looping orbit that climbs a third of the way to the Moon."
+    },
+    {
+      "norad": 25989,
+      "name": "XMM-Newton",
+      "type": "telescope",
+      "desc": "An X-ray observatory on a long, stretched orbit."
+    },
+    {
+      "norad": 26998,
+      "name": "TIMED",
+      "type": "science"
+    },
+    {
+      "norad": 27640,
+      "name": "CORIOLIS",
+      "type": "science"
+    },
+    {
+      "norad": 27651,
+      "name": "SORCE",
+      "type": "science"
+    },
+    {
+      "norad": 27843,
+      "name": "MOST",
+      "type": "science"
+    },
+    {
+      "norad": 27858,
+      "name": "SCISAT 1",
+      "type": "science"
+    },
+    {
+      "norad": 29479,
+      "name": "HINODE (SOLAR-B)",
+      "type": "science"
+    },
+    {
+      "norad": 29505,
+      "name": "SHIJIAN-6 02A (SJ-6 02A)",
+      "type": "science"
+    },
+    {
+      "norad": 29506,
+      "name": "SHIJIAN-6 02B (SJ-6 02B)",
+      "type": "science"
+    },
+    {
+      "norad": 33053,
+      "name": "Fermi Gamma-ray Space Telescope",
+      "type": "telescope",
+      "desc": "Maps the sky in gamma rays, the most energetic light there is."
+    },
+    {
+      "norad": 36395,
+      "name": "SDO",
+      "type": "science",
+      "desc": "Watches the Sun all the time from a high, inclined orbit."
+    },
+    {
+      "norad": 36508,
+      "name": "CRYOSAT 2",
+      "type": "science"
+    },
+    {
+      "norad": 37389,
+      "name": "X-SAT",
+      "type": "science"
+    },
+    {
+      "norad": 38337,
+      "name": "GCOM-W1 (SHIZUKU)",
+      "type": "science"
+    },
+    {
+      "norad": 38358,
+      "name": "NUSTAR",
+      "type": "telescope",
+      "desc": "Focuses high-energy X-rays with a mast that unfolded in orbit."
+    },
+    {
+      "norad": 39089,
+      "name": "NEOSSAT",
+      "type": "science"
+    },
+    {
+      "norad": 39091,
+      "name": "BRITE-AUSTRIA",
+      "type": "science"
+    },
+    {
+      "norad": 39197,
+      "name": "IRIS",
+      "type": "science"
+    },
+    {
+      "norad": 39253,
+      "name": "HISAKI (SPRINT-A)",
+      "type": "science"
+    },
+    {
+      "norad": 39265,
+      "name": "CASSIOPE",
+      "type": "science"
+    },
+    {
+      "norad": 39422,
+      "name": "STSAT-3",
+      "type": "science"
+    },
+    {
+      "norad": 39451,
+      "name": "SWARM B",
+      "type": "science"
+    },
+    {
+      "norad": 39452,
+      "name": "SWARM A",
+      "type": "science"
+    },
+    {
+      "norad": 39453,
+      "name": "SWARM C",
+      "type": "science"
+    },
+    {
+      "norad": 40020,
+      "name": "BRITE-CA1 (TORONTO)",
+      "type": "science"
+    },
+    {
+      "norad": 40059,
+      "name": "OCO 2",
+      "type": "science"
+    },
+    {
+      "norad": 40119,
+      "name": "BRITE-PL2 (HEWELIUSZ)",
+      "type": "science"
+    },
+    {
+      "norad": 40482,
+      "name": "MMS 1",
+      "type": "science"
+    },
+    {
+      "norad": 40483,
+      "name": "MMS 2",
+      "type": "science"
+    },
+    {
+      "norad": 40484,
+      "name": "MMS 3",
+      "type": "science"
+    },
+    {
+      "norad": 40485,
+      "name": "MMS 4",
+      "type": "science"
+    },
+    {
+      "norad": 40930,
+      "name": "ASTROSAT",
+      "type": "science"
+    },
+    {
+      "norad": 41173,
+      "name": "DAMPE",
+      "type": "science"
+    },
+    {
+      "norad": 41784,
+      "name": "PISAT",
+      "type": "science"
+    },
+    {
+      "norad": 42758,
+      "name": "HXMT (HUIYAN)",
+      "type": "science"
+    },
+    {
+      "norad": 42831,
+      "name": "FLYING LAPTOP",
+      "type": "science"
+    },
+    {
+      "norad": 43194,
+      "name": "ZHANGHENG 1-01 (CSES-1)",
+      "type": "science"
+    },
+    {
+      "norad": 46495,
+      "name": "SALSAT",
+      "type": "science"
+    },
+    {
+      "norad": 49954,
+      "name": "IXPE",
+      "type": "telescope",
+      "desc": "Measures the direction in which X-rays vibrate."
+    },
+    {
+      "norad": 69123,
+      "name": "SMILE",
+      "type": "science"
+    },
+    {
+      "norad": 28054,
+      "name": "DMSP 5D-3 F16 (USA 172)",
+      "type": "weather"
+    },
+    {
+      "norad": 28912,
+      "name": "METEOSAT-9 (MSG-2)",
+      "type": "weather"
+    },
+    {
+      "norad": 29522,
+      "name": "DMSP 5D-3 F17 (USA 191)",
+      "type": "weather"
+    },
+    {
+      "norad": 32958,
+      "name": "FENGYUN 3A",
+      "type": "weather"
+    },
+    {
+      "norad": 35491,
+      "name": "EWS-G3 (GOES 14)",
+      "type": "weather"
+    },
+    {
+      "norad": 35951,
+      "name": "DMSP 5D-3 F18 (USA 210)",
+      "type": "weather"
+    },
+    {
+      "norad": 36411,
+      "name": "EWS-G2 (GOES 15)",
+      "type": "weather"
+    },
+    {
+      "norad": 37214,
+      "name": "FENGYUN 3B",
+      "type": "weather"
+    },
+    {
+      "norad": 37849,
+      "name": "SUOMI NPP",
+      "type": "weather"
+    },
+    {
+      "norad": 38552,
+      "name": "METEOSAT-10 (MSG-3)",
+      "type": "weather"
+    },
+    {
+      "norad": 38771,
+      "name": "METOP-B",
+      "type": "weather"
+    },
+    {
+      "norad": 39216,
+      "name": "INSAT-3D",
+      "type": "weather"
+    },
+    {
+      "norad": 39260,
+      "name": "FENGYUN 3C",
+      "type": "weather"
+    },
+    {
+      "norad": 40069,
+      "name": "METEOR-M 2",
+      "type": "weather"
+    },
+    {
+      "norad": 40267,
+      "name": "HIMAWARI-8",
+      "type": "weather"
+    },
+    {
+      "norad": 40367,
+      "name": "FENGYUN 2G",
+      "type": "weather"
+    },
+    {
+      "norad": 40732,
+      "name": "METEOSAT-11 (MSG-4)",
+      "type": "weather"
+    },
+    {
+      "norad": 41105,
+      "name": "ELEKTRO-L 2",
+      "type": "weather"
+    },
+    {
+      "norad": 41335,
+      "name": "SENTINEL-3A",
+      "type": "weather"
+    },
+    {
+      "norad": 41752,
+      "name": "INSAT-3DR",
+      "type": "weather"
+    },
+    {
+      "norad": 41836,
+      "name": "HIMAWARI-9",
+      "type": "weather",
+      "desc": "Stays above the equator and watches the weather of East Asia and the western Pacific."
+    },
+    {
+      "norad": 41866,
+      "name": "GOES 16",
+      "type": "weather",
+      "desc": "Stays above one spot of the equator and photographs a whole side of the Earth every few minutes."
+    },
+    {
+      "norad": 41882,
+      "name": "FENGYUN 4A",
+      "type": "weather"
+    },
+    {
+      "norad": 41884,
+      "name": "CYGFM05",
+      "type": "weather"
+    },
+    {
+      "norad": 41885,
+      "name": "CYGFM04",
+      "type": "weather"
+    },
+    {
+      "norad": 43010,
+      "name": "FENGYUN 3D",
+      "type": "weather"
+    },
+    {
+      "norad": 43013,
+      "name": "NOAA 20 (JPSS-1)",
+      "type": "weather"
+    },
+    {
+      "norad": 43226,
+      "name": "GOES 17",
+      "type": "weather"
+    },
+    {
+      "norad": 43437,
+      "name": "SENTINEL-3B",
+      "type": "weather"
+    },
+    {
+      "norad": 43491,
+      "name": "FENGYUN 2H",
+      "type": "weather"
+    },
+    {
+      "norad": 43689,
+      "name": "METOP-C",
+      "type": "weather"
+    },
+    {
+      "norad": 43823,
+      "name": "GEO-KOMPSAT-2A",
+      "type": "weather"
+    },
+    {
+      "norad": 44387,
+      "name": "METEOR-M2 2",
+      "type": "weather"
+    },
+    {
+      "norad": 47719,
+      "name": "ARKTIKA-M 1",
+      "type": "weather"
+    },
+    {
+      "norad": 49008,
+      "name": "FENGYUN 3E",
+      "type": "weather"
+    },
+    {
+      "norad": 51850,
+      "name": "GOES 18",
+      "type": "weather",
+      "desc": "Stays above one spot of the equator and watches the weather of the Pacific side."
+    },
+    {
+      "norad": 54234,
+      "name": "NOAA 21 (JPSS-2)",
+      "type": "weather"
+    },
+    {
+      "norad": 54743,
+      "name": "METEOSAT-12 (MTG-I1)",
+      "type": "weather"
+    },
+    {
+      "norad": 55973,
+      "name": "TIANMU-1 03",
+      "type": "weather"
+    },
+    {
+      "norad": 55974,
+      "name": "TIANMU-1 04",
+      "type": "weather"
+    },
+    {
+      "norad": 56232,
+      "name": "FENGYUN 3G",
+      "type": "weather"
+    },
+    {
+      "norad": 57166,
+      "name": "METEOR-M2 3",
+      "type": "weather"
+    },
+    {
+      "norad": 57490,
+      "name": "FENGYUN 3F",
+      "type": "weather"
+    },
+    {
+      "norad": 58584,
+      "name": "ARKTIKA-M 2",
+      "type": "weather"
+    },
+    {
+      "norad": 58990,
+      "name": "INSAT-3DS",
+      "type": "weather"
+    },
+    {
+      "norad": 59051,
+      "name": "METEOR-M2 4",
+      "type": "weather"
+    },
+    {
+      "norad": 59481,
+      "name": "WSF-M",
+      "type": "weather"
+    },
+    {
+      "norad": 60133,
+      "name": "GOES 19",
+      "type": "weather",
+      "desc": "Stays above one spot of the equator and watches the weather of the Americas."
+    },
+    {
+      "norad": 64723,
+      "name": "MTG-S1",
+      "type": "weather"
+    },
+    {
+      "norad": 65159,
+      "name": "METOP-SGA1",
+      "type": "weather"
+    },
+    {
+      "norad": 65815,
+      "name": "FENGYUN 3H",
+      "type": "weather"
+    },
+    {
+      "norad": 100530,
+      "name": "MTG-I2",
+      "type": "weather"
+    },
+    {
+      "norad": 26407,
+      "name": "GPS BIIR-5  (PRN 22)",
+      "type": "navigation"
+    },
+    {
+      "norad": 27663,
+      "name": "GPS BIIR-8  (PRN 16)",
+      "type": "navigation"
+    },
+    {
+      "norad": 28190,
+      "name": "GPS BIIR-11 (PRN 19)",
+      "type": "navigation"
+    },
+    {
+      "norad": 28474,
+      "name": "GPS BIIR-13 (PRN 02)",
+      "type": "navigation"
+    },
+    {
+      "norad": 28874,
+      "name": "GPS BIIRM-1 (PRN 17)",
+      "type": "navigation"
+    },
+    {
+      "norad": 29486,
+      "name": "GPS BIIRM-2 (PRN 31)",
+      "type": "navigation"
+    },
+    {
+      "norad": 29601,
+      "name": "GPS BIIRM-3 (PRN 12)",
+      "type": "navigation"
+    },
+    {
+      "norad": 32260,
+      "name": "GPS BIIRM-4 (PRN 15)",
+      "type": "navigation"
+    },
+    {
+      "norad": 32384,
+      "name": "GPS BIIRM-5 (PRN 29)",
+      "type": "navigation"
+    },
+    {
+      "norad": 32711,
+      "name": "GPS BIIRM-6 (PRN 07)",
+      "type": "navigation"
+    },
+    {
+      "norad": 35752,
+      "name": "GPS BIIRM-8 (PRN 05)",
+      "type": "navigation"
+    },
+    {
+      "norad": 36585,
+      "name": "GPS BIIF-1  (PRN 25)",
+      "type": "navigation"
+    },
+    {
+      "norad": 38833,
+      "name": "GPS BIIF-3  (PRN 24)",
+      "type": "navigation"
+    },
+    {
+      "norad": 39166,
+      "name": "GPS BIIF-4  (PRN 27)",
+      "type": "navigation"
+    },
+    {
+      "norad": 39533,
+      "name": "GPS BIIF-5  (PRN 30)",
+      "type": "navigation"
+    },
+    {
+      "norad": 39741,
+      "name": "GPS BIIF-6  (PRN 06)",
+      "type": "navigation"
+    },
+    {
+      "norad": 40105,
+      "name": "GPS BIIF-7  (PRN 09)",
+      "type": "navigation"
+    },
+    {
+      "norad": 40294,
+      "name": "GPS BIIF-8  (PRN 03)",
+      "type": "navigation"
+    },
+    {
+      "norad": 40534,
+      "name": "GPS BIIF-9  (PRN 26)",
+      "type": "navigation"
+    },
+    {
+      "norad": 40730,
+      "name": "GPS BIIF-10 (PRN 08)",
+      "type": "navigation"
+    },
+    {
+      "norad": 41019,
+      "name": "GPS BIIF-11 (PRN 10)",
+      "type": "navigation"
+    },
+    {
+      "norad": 41328,
+      "name": "GPS BIIF-12 (PRN 32)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43873,
+      "name": "GPS BIII-1  (PRN 04)",
+      "type": "navigation"
+    },
+    {
+      "norad": 44506,
+      "name": "GPS BIII-2  (PRN 18)",
+      "type": "navigation"
+    },
+    {
+      "norad": 45854,
+      "name": "GPS BIII-3  (PRN 23)",
+      "type": "navigation"
+    },
+    {
+      "norad": 46826,
+      "name": "GPS BIII-4  (PRN 14)",
+      "type": "navigation"
+    },
+    {
+      "norad": 48859,
+      "name": "GPS BIII-5  (PRN 11)",
+      "type": "navigation"
+    },
+    {
+      "norad": 55268,
+      "name": "GPS BIII-6  (PRN 28)",
+      "type": "navigation"
+    },
+    {
+      "norad": 62339,
+      "name": "GPS BIII-7  (PRN 01)",
+      "type": "navigation"
+    },
+    {
+      "norad": 64202,
+      "name": "GPS BIII-8  (PRN 21)",
+      "type": "navigation"
+    },
+    {
+      "norad": 67588,
+      "name": "GPS BIII-9  (PRN 20)",
+      "type": "navigation"
+    },
+    {
+      "norad": 68791,
+      "name": "GPS BIII-10 (PRN 13)",
+      "type": "navigation"
+    },
+    {
+      "norad": 32275,
+      "name": "COSMOS 2433 (720)",
+      "type": "navigation"
+    },
+    {
+      "norad": 32393,
+      "name": "COSMOS 2434 (721)",
+      "type": "navigation"
+    },
+    {
+      "norad": 32395,
+      "name": "COSMOS 2436 (723)",
+      "type": "navigation"
+    },
+    {
+      "norad": 36111,
+      "name": "COSMOS 2456 (730)",
+      "type": "navigation"
+    },
+    {
+      "norad": 36112,
+      "name": "COSMOS 2457 (733)",
+      "type": "navigation"
+    },
+    {
+      "norad": 37867,
+      "name": "COSMOS 2476 (744)",
+      "type": "navigation"
+    },
+    {
+      "norad": 37868,
+      "name": "COSMOS 2477 (745)",
+      "type": "navigation"
+    },
+    {
+      "norad": 39155,
+      "name": "COSMOS 2485 (747)",
+      "type": "navigation"
+    },
+    {
+      "norad": 39620,
+      "name": "COSMOS 2492 (754)",
+      "type": "navigation"
+    },
+    {
+      "norad": 40001,
+      "name": "COSMOS 2500 (755)",
+      "type": "navigation"
+    },
+    {
+      "norad": 40315,
+      "name": "COSMOS 2501 (702K)",
+      "type": "navigation"
+    },
+    {
+      "norad": 41330,
+      "name": "COSMOS 2514 (751)",
+      "type": "navigation"
+    },
+    {
+      "norad": 42939,
+      "name": "COSMOS 2522 (752)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43508,
+      "name": "COSMOS 2527 (756)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43687,
+      "name": "COSMOS 2529 (757)",
+      "type": "navigation"
+    },
+    {
+      "norad": 44299,
+      "name": "COSMOS 2534 (758)",
+      "type": "navigation"
+    },
+    {
+      "norad": 44850,
+      "name": "COSMOS 2544 (759)",
+      "type": "navigation"
+    },
+    {
+      "norad": 45358,
+      "name": "COSMOS 2545 (760)",
+      "type": "navigation"
+    },
+    {
+      "norad": 46805,
+      "name": "COSMOS 2547 (705K)",
+      "type": "navigation"
+    },
+    {
+      "norad": 52984,
+      "name": "COSMOS 2557 (706K)",
+      "type": "navigation"
+    },
+    {
+      "norad": 54031,
+      "name": "COSMOS 2559 (707K)",
+      "type": "navigation"
+    },
+    {
+      "norad": 54377,
+      "name": "COSMOS 2564 (761)",
+      "type": "navigation"
+    },
+    {
+      "norad": 57517,
+      "name": "COSMOS 2569 (703K)",
+      "type": "navigation"
+    },
+    {
+      "norad": 63130,
+      "name": "COSMOS 2584 (704K)",
+      "type": "navigation"
+    },
+    {
+      "norad": 65590,
+      "name": "COSMOS 2596 (708K)",
+      "type": "navigation"
+    },
+    {
+      "norad": 100460,
+      "name": "COSMOS 2619 (713K)",
+      "type": "navigation"
+    },
+    {
+      "norad": 100744,
+      "name": "COSMOS 2620 (709K)",
+      "type": "navigation"
+    },
+    {
+      "norad": 37846,
+      "name": "GSAT0101 (GALILEO-PFM)",
+      "type": "navigation"
+    },
+    {
+      "norad": 37847,
+      "name": "GSAT0102 (GALILEO-FM2)",
+      "type": "navigation"
+    },
+    {
+      "norad": 38857,
+      "name": "GSAT0103 (GALILEO-FM3)",
+      "type": "navigation"
+    },
+    {
+      "norad": 40128,
+      "name": "GSAT0201 (GALILEO 5)",
+      "type": "navigation"
+    },
+    {
+      "norad": 40129,
+      "name": "GSAT0202 (GALILEO 6)",
+      "type": "navigation"
+    },
+    {
+      "norad": 40544,
+      "name": "GSAT0203 (GALILEO 7)",
+      "type": "navigation"
+    },
+    {
+      "norad": 40545,
+      "name": "GSAT0204 (GALILEO 8)",
+      "type": "navigation"
+    },
+    {
+      "norad": 40890,
+      "name": "GSAT0206 (GALILEO 10)",
+      "type": "navigation"
+    },
+    {
+      "norad": 41174,
+      "name": "GSAT0209 (GALILEO 12)",
+      "type": "navigation"
+    },
+    {
+      "norad": 41175,
+      "name": "GSAT0208 (GALILEO 11)",
+      "type": "navigation"
+    },
+    {
+      "norad": 41549,
+      "name": "GSAT0211 (GALILEO 14)",
+      "type": "navigation"
+    },
+    {
+      "norad": 41550,
+      "name": "GSAT0210 (GALILEO 13)",
+      "type": "navigation"
+    },
+    {
+      "norad": 41859,
+      "name": "GSAT0207 (GALILEO 15)",
+      "type": "navigation"
+    },
+    {
+      "norad": 41860,
+      "name": "GSAT0212 (GALILEO 16)",
+      "type": "navigation"
+    },
+    {
+      "norad": 41861,
+      "name": "GSAT0213 (GALILEO 17)",
+      "type": "navigation"
+    },
+    {
+      "norad": 41862,
+      "name": "GSAT0214 (GALILEO 18)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43055,
+      "name": "GSAT0215 (GALILEO 19)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43056,
+      "name": "GSAT0216 (GALILEO 20)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43057,
+      "name": "GSAT0217 (GALILEO 21)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43058,
+      "name": "GSAT0218 (GALILEO 22)",
+      "type": "navigation"
+    },
+    {
+      "norad": 41434,
+      "name": "BEIDOU-2 IGSO-6 (C09)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43001,
+      "name": "BEIDOU-3 M1 (C19)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43002,
+      "name": "BEIDOU-3 M2 (C20)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43107,
+      "name": "BEIDOU-3 M7 (C27)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43108,
+      "name": "BEIDOU-3 M8 (C28)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43207,
+      "name": "BEIDOU-3 M4 (C22)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43208,
+      "name": "BEIDOU-3 M3 (C21)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43245,
+      "name": "BEIDOU-3 M9 (C29)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43246,
+      "name": "BEIDOU-3 M10 (C30)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43539,
+      "name": "BEIDOU-2 IGSO-7 (C10)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43581,
+      "name": "BEIDOU-3 M5 (C23)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43582,
+      "name": "BEIDOU-3 M6 (C24)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43602,
+      "name": "BEIDOU-3 M12 (C26)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43603,
+      "name": "BEIDOU-3 M11 (C25)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43622,
+      "name": "BEIDOU-3 M13 (C32)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43623,
+      "name": "BEIDOU-3 M14 (C33)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43647,
+      "name": "BEIDOU-3 M16 (C35)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43648,
+      "name": "BEIDOU-3 M15 (C34)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43683,
+      "name": "BEIDOU-3 G1 (C04)",
+      "type": "navigation"
+    },
+    {
+      "norad": 43706,
+      "name": "BEIDOU-3 M17 (C36)",
+      "type": "navigation"
+    },
+    {
+      "norad": 55796,
+      "name": "ONEWEB-0530",
+      "type": "comms"
+    },
+    {
+      "norad": 55797,
+      "name": "ONEWEB-0534",
+      "type": "comms"
+    },
+    {
+      "norad": 55798,
+      "name": "ONEWEB-0556",
+      "type": "comms"
+    },
+    {
+      "norad": 55799,
+      "name": "ONEWEB-0562",
+      "type": "comms"
+    },
+    {
+      "norad": 55800,
+      "name": "ONEWEB-0563",
+      "type": "comms"
+    },
+    {
+      "norad": 55801,
+      "name": "ONEWEB-0564",
+      "type": "comms"
+    },
+    {
+      "norad": 55802,
+      "name": "ONEWEB-0638",
+      "type": "comms"
+    },
+    {
+      "norad": 55803,
+      "name": "ONEWEB-0639",
+      "type": "comms"
+    },
+    {
+      "norad": 55804,
+      "name": "ONEWEB-0640",
+      "type": "comms"
+    },
+    {
+      "norad": 55805,
+      "name": "ONEWEB-0641",
+      "type": "comms"
+    },
+    {
+      "norad": 55806,
+      "name": "ONEWEB-0642",
+      "type": "comms"
+    },
+    {
+      "norad": 55807,
+      "name": "ONEWEB-0643",
+      "type": "comms"
+    },
+    {
+      "norad": 55808,
+      "name": "ONEWEB-0644",
+      "type": "comms"
+    },
+    {
+      "norad": 55809,
+      "name": "ONEWEB-0645",
+      "type": "comms"
+    },
+    {
+      "norad": 55810,
+      "name": "ONEWEB-0646",
+      "type": "comms"
+    },
+    {
+      "norad": 55811,
+      "name": "ONEWEB-0648",
+      "type": "comms"
+    },
+    {
+      "norad": 55812,
+      "name": "ONEWEB-0649",
+      "type": "comms"
+    },
+    {
+      "norad": 55813,
+      "name": "ONEWEB-0650",
+      "type": "comms"
+    },
+    {
+      "norad": 55814,
+      "name": "ONEWEB-0652",
+      "type": "comms"
+    },
+    {
+      "norad": 55815,
+      "name": "ONEWEB-0653",
+      "type": "comms"
+    },
+    {
+      "norad": 58729,
+      "name": "STARLINK-31115",
+      "type": "comms"
+    },
+    {
+      "norad": 58732,
+      "name": "STARLINK-31180",
+      "type": "comms"
+    },
+    {
+      "norad": 58733,
+      "name": "STARLINK-31164",
+      "type": "comms"
+    },
+    {
+      "norad": 58734,
+      "name": "STARLINK-31152",
+      "type": "comms"
+    },
+    {
+      "norad": 58735,
+      "name": "STARLINK-31157",
+      "type": "comms"
+    },
+    {
+      "norad": 58736,
+      "name": "STARLINK-31076",
+      "type": "comms"
+    },
+    {
+      "norad": 58737,
+      "name": "STARLINK-31101",
+      "type": "comms"
+    },
+    {
+      "norad": 58738,
+      "name": "STARLINK-31108",
+      "type": "comms"
+    },
+    {
+      "norad": 58739,
+      "name": "STARLINK-31042",
+      "type": "comms"
+    },
+    {
+      "norad": 58740,
+      "name": "STARLINK-31159",
+      "type": "comms"
+    },
+    {
+      "norad": 58741,
+      "name": "STARLINK-31148",
+      "type": "comms"
+    },
+    {
+      "norad": 58742,
+      "name": "STARLINK-31151",
+      "type": "comms"
+    },
+    {
+      "norad": 58743,
+      "name": "STARLINK-31156",
+      "type": "comms"
+    },
+    {
+      "norad": 58744,
+      "name": "STARLINK-31167",
+      "type": "comms"
+    },
+    {
+      "norad": 58745,
+      "name": "STARLINK-31176",
+      "type": "comms"
+    },
+    {
+      "norad": 100001,
+      "name": "STARLINK-38128",
+      "type": "comms"
+    },
+    {
+      "norad": 100002,
+      "name": "STARLINK-37711",
+      "type": "comms"
+    },
+    {
+      "norad": 100003,
+      "name": "STARLINK-38123",
+      "type": "comms"
+    },
+    {
+      "norad": 100004,
+      "name": "STARLINK-38107",
+      "type": "comms"
+    },
+    {
+      "norad": 100005,
+      "name": "STARLINK-38122",
+      "type": "comms"
+    },
+    {
+      "norad": 100006,
+      "name": "STARLINK-38117",
+      "type": "comms"
+    },
+    {
+      "norad": 100007,
+      "name": "STARLINK-38054",
+      "type": "comms"
+    },
+    {
+      "norad": 100008,
+      "name": "STARLINK-38124",
+      "type": "comms"
+    },
+    {
+      "norad": 100009,
+      "name": "STARLINK-38119",
+      "type": "comms"
+    },
+    {
+      "norad": 100010,
+      "name": "STARLINK-38045",
+      "type": "comms"
+    },
+    {
+      "norad": 100011,
+      "name": "STARLINK-38051",
+      "type": "comms"
+    },
+    {
+      "norad": 100012,
+      "name": "STARLINK-38092",
+      "type": "comms"
+    },
+    {
+      "norad": 100013,
+      "name": "STARLINK-37719",
+      "type": "comms"
+    },
+    {
+      "norad": 100014,
+      "name": "STARLINK-38106",
+      "type": "comms"
+    },
+    {
+      "norad": 100015,
+      "name": "STARLINK-37299",
+      "type": "comms"
+    },
+    {
+      "norad": 100016,
+      "name": "STARLINK-38052",
+      "type": "comms"
+    },
+    {
+      "norad": 100017,
+      "name": "STARLINK-38114",
+      "type": "comms"
+    },
+    {
+      "norad": 100018,
+      "name": "STARLINK-37239",
+      "type": "comms"
+    },
+    {
+      "norad": 100019,
+      "name": "STARLINK-37580",
+      "type": "comms"
+    },
+    {
+      "norad": 100020,
+      "name": "STARLINK-38032",
+      "type": "comms"
+    },
+    {
+      "norad": 100021,
+      "name": "STARLINK-38110",
+      "type": "comms"
+    },
+    {
+      "norad": 100022,
+      "name": "STARLINK-38103",
+      "type": "comms"
+    },
+    {
+      "norad": 100023,
+      "name": "STARLINK-38102",
+      "type": "comms"
+    },
+    {
+      "norad": 100024,
+      "name": "STARLINK-38108",
+      "type": "comms"
+    },
+    {
+      "norad": 100025,
+      "name": "STARLINK-38109",
+      "type": "comms"
+    },
+    {
+      "norad": 694,
+      "name": "ATLAS CENTAUR 2",
+      "type": "satellite"
+    },
+    {
+      "norad": 2802,
+      "name": "SL-8 R/B 2802",
+      "type": "rocketbody"
+    },
+    {
+      "norad": 4327,
+      "name": "SERT 2",
+      "type": "satellite"
+    },
+    {
+      "norad": 5730,
+      "name": "SL-8 R/B 5730",
+      "type": "rocketbody"
+    },
+    {
+      "norad": 10114,
+      "name": "SL-3 R/B 10114",
+      "type": "rocketbody"
+    },
+    {
+      "norad": 11574,
+      "name": "SL-8 R/B 11574",
+      "type": "rocketbody"
+    },
+    {
+      "norad": 12904,
+      "name": "SL-3 R/B 12904",
+      "type": "rocketbody"
+    },
+    {
+      "norad": 13403,
+      "name": "SL-3 R/B 13403",
+      "type": "rocketbody"
+    },
+    {
+      "norad": 14699,
+      "name": "COSMOS 1536",
+      "type": "satellite"
+    },
+    {
+      "norad": 15772,
+      "name": "SL-12 R/B(2)",
+      "type": "rocketbody"
+    },
+    {
+      "norad": 16719,
+      "name": "COSMOS 1743",
+      "type": "satellite"
+    },
+    {
+      "norad": 16908,
+      "name": "AJISAI (EGS)",
+      "type": "satellite"
+    },
+    {
+      "norad": 17912,
+      "name": "SL-14 R/B 17912",
+      "type": "rocketbody"
+    },
+    {
+      "norad": 18187,
+      "name": "COSMOS 1867",
+      "type": "satellite"
+    },
+    {
+      "norad": 19120,
+      "name": "SL-16 R/B 19120",
+      "type": "rocketbody"
+    },
+    {
+      "norad": 19573,
+      "name": "COSMOS 1975",
+      "type": "satellite"
+    },
+    {
+      "norad": 20262,
+      "name": "SL-14 R/B 20262",
+      "type": "rocketbody"
+    },
+    {
+      "norad": 20465,
+      "name": "COSMOS 2058",
+      "type": "satellite"
+    },
+    {
+      "norad": 20663,
+      "name": "COSMOS 2084",
+      "type": "satellite"
+    },
+    {
+      "norad": 21088,
+      "name": "SL-8 R/B 21088",
+      "type": "rocketbody"
+    },
+    {
+      "norad": 21574,
+      "name": "ERS-1",
+      "type": "earthobs"
+    },
+    {
+      "norad": 21876,
+      "name": "SL-8 R/B 21876",
+      "type": "rocketbody"
+    },
+    {
+      "norad": 22220,
+      "name": "SL-16 R/B 22220",
+      "type": "rocketbody"
+    },
+    {
+      "norad": 22286,
+      "name": "COSMOS 2228",
+      "type": "satellite"
+    },
+    {
+      "norad": 22830,
+      "name": "ARIANE 40 R/B",
+      "type": "rocketbody"
+    },
+    {
+      "norad": 23343,
+      "name": "SL-16 R/B 23343",
+      "type": "rocketbody"
+    },
+    {
+      "norad": 24298,
+      "name": "SL-16 R/B 24298",
+      "type": "rocketbody"
+    },
+    {
+      "norad": 25407,
+      "name": "SL-16 R/B 25407",
+      "type": "rocketbody"
+    },
+    {
+      "norad": 25876,
+      "name": "DELTA 2 R/B",
+      "type": "rocketbody"
+    },
+    {
+      "norad": 26070,
+      "name": "SL-16 R/B 26070",
+      "type": "rocketbody"
+    },
+    {
+      "norad": 27424,
+      "name": "AQUA",
+      "type": "earthobs",
+      "desc": "Studies water: clouds, rain, sea ice and the ocean's surface."
+    },
+    {
+      "norad": 27601,
+      "name": "H-2A R/B 27601",
+      "type": "rocketbody"
+    },
+    {
+      "norad": 28480,
+      "name": "CZ-2C R/B",
+      "type": "rocketbody"
+    },
+    {
+      "norad": 28932,
+      "name": "H-2A R/B 28932",
+      "type": "rocketbody"
+    },
+    {
+      "norad": 31598,
+      "name": "COSMO-SKYMED 1",
+      "type": "satellite"
+    },
+    {
+      "norad": 33504,
+      "name": "KORONAS-FOTON",
+      "type": "satellite"
+    },
+    {
+      "norad": 39679,
+      "name": "SL-4 R/B",
+      "type": "rocketbody"
+    },
+    {
+      "norad": 41337,
+      "name": "ASTRO-H (HITOMI)",
+      "type": "satellite"
+    },
+    {
+      "norad": 48865,
+      "name": "COSMOS 2550",
+      "type": "satellite"
+    },
+    {
+      "norad": 57800,
+      "name": "XRISM",
+      "type": "telescope",
+      "desc": "An X-ray mission that reads the colour of hot gas in fine detail."
+    },
+    {
+      "norad": 61047,
+      "name": "SPACEMOBILE-001",
+      "type": "satellite"
+    },
+    {
+      "norad": 63772,
+      "name": "BIOMASS",
+      "type": "earthobs"
+    },
+    {
+      "norad": 69589,
+      "name": "SPACEMOBILE-008",
+      "type": "satellite"
+    }
+  ]
+}
