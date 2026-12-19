@@ -28,27 +28,27 @@ jobs:
         with:
           python-version: "3.12"
       - name: Fetch from CelesTrak (cached 2 h at least)
-        working-directory: tools/realdata
+        working-directory: realdata
         run: python3 fetch_celestrak.py --out build/orbits_v1.body.json
       - name: Validate the payload
-        working-directory: tools/realdata
+        working-directory: realdata
         run: python3 validate.py build/orbits_v1.body.json --min-objects 250 --max-age-days 30 --max-bytes 150000
       - name: Sign
-        working-directory: tools/realdata
+        working-directory: realdata
         env:
           REALDATA_SIGNING_KEY: ${{ secrets.REALDATA_SIGNING_KEY }}
         run: |
           test -n "$REALDATA_SIGNING_KEY" || { echo "REALDATA_SIGNING_KEY secret is missing"; exit 1; }
-          mkdir -p ../../site
-          python3 sign.py build/orbits_v1.body.json ../../site/orbits_v1.json
+          mkdir -p ../site
+          python3 sign.py build/orbits_v1.body.json ../site/orbits_v1.json
       - name: Validate the signed file
-        working-directory: tools/realdata
+        working-directory: realdata
         env:
           REALDATA_SIGNING_KEY: ${{ secrets.REALDATA_SIGNING_KEY }}
         run: |
           PUB=$(python3 -I -c "import base64,os,sys; sys.path.insert(0,'.'); import ed25519_pure as e; print(base64.b64encode(e.public_key(base64.b64decode(os.environ['REALDATA_SIGNING_KEY']))).decode())")
-          python3 validate.py ../../site/orbits_v1.json --pub "$PUB" --min-objects 250 --max-age-days 30 --max-bytes 150000
-          test -s ../../site/orbits_v1.sig
+          python3 validate.py ../site/orbits_v1.json --pub "$PUB" --min-objects 250 --max-age-days 30 --max-bytes 150000
+          test -s ../site/orbits_v1.sig
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
