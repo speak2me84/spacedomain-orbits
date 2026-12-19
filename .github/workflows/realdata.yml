@@ -1,7 +1,10 @@
-# T-1038 (D-1038.2): build, check, sign and publish the real-satellite file (orbits_v1.json + orbits_v1.sig) to GitHub Pages.
-# Every 3 hours and on demand. Any failed step stops the job BEFORE the deploy, so the last good file stays online.
-# Needs: the repository secret REALDATA_SIGNING_KEY (tools/realdata/keygen.py PRIVATE line) and Pages set to "GitHub Actions".
-# CelesTrak usage policy: one request per group per run, never more often than every 2 hours (the cron is every 3 h), generic User-Agent.
+# speak2me84/spacedomain-orbits layout (realdata/ at the top). T-1038 / T-1042 (D-1038.2, D-1042): build, check, sign and publish the real-satellite files to GitHub Pages:
+#   orbits_v1.json (+ .sig)  the ~300 hand-picked objects, JSON (app builds from T-1038 on read it; T-1042 adds owner / launch / operator at the end of each row)
+#   orbits_v2.bin  (+ .sig)  the big catalogue (6,000-10,000 objects), compact binary + gzip, Ed25519 over the gzip bytes (T-1042 builds on)
+# Every 3 hours and on demand. Any failed step stops the job BEFORE the deploy, so the last good files stay online.
+# Needs: the repository secret REALDATA_SIGNING_KEY (realdata/keygen.py PRIVATE line) and Pages set to "GitHub Actions".
+# CelesTrak usage policy: one request per group per run, never more often than every 2 hours (the cron is every 3 h), generic User-Agent;
+# the SATCAT file (owner, launch date) at most once a day: the .cache folder is kept between runs (actions/cache) and an answer younger than its limit is reused.
 name: realdata
 
 on:
@@ -21,18 +24,29 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Fetch from CelesTrak (cached 2 h at least)
+      - name: Restore the CelesTrak answer cache
+        uses: actions/cache@v4
+        with:
+          path: realdata/.cache
+          key: celestrak-${{ github.run_id }}
+          restore-keys: celestrak-
+      - name: Builder self-tests (no network)
         working-directory: realdata
-        run: python3 fetch_celestrak.py --out build/orbits_v1.body.json
-      - name: Validate the payload
+        run: python3 test_realdata.py
+      - name: Fetch from CelesTrak (GP cached 2 h at least, SATCAT 24 h)
         working-directory: realdata
-        run: python3 validate.py build/orbits_v1.body.json --min-objects 250 --max-age-days 30 --max-bytes 150000
+        run: python3 fetch_celestrak.py --out build/orbits_v1.body.json --out-v2 build/orbits_v2.body.json
+      - name: Validate the payloads
+        working-directory: realdata
+        run: |
+          python3 validate.py build/orbits_v1.body.json --min-objects 250 --max-age-days 30 --max-bytes 150000
+          python3 validate.py build/orbits_v2.body.json --v2 --min-objects 3000 --max-age-days 30 --max-bytes 700000
       - name: Sign
         working-directory: realdata
         env:
@@ -41,14 +55,17 @@ jobs:
           test -n "$REALDATA_SIGNING_KEY" || { echo "REALDATA_SIGNING_KEY secret is missing"; exit 1; }
           mkdir -p ../site
           python3 sign.py build/orbits_v1.body.json ../site/orbits_v1.json
-      - name: Validate the signed file
+          python3 sign.py --v2 build/orbits_v2.body.json ../site/orbits_v2.bin
+      - name: Validate the signed files
         working-directory: realdata
         env:
           REALDATA_SIGNING_KEY: ${{ secrets.REALDATA_SIGNING_KEY }}
         run: |
           PUB=$(python3 -I -c "import base64,os,sys; sys.path.insert(0,'.'); import ed25519_pure as e; print(base64.b64encode(e.public_key(base64.b64decode(os.environ['REALDATA_SIGNING_KEY']))).decode())")
           python3 validate.py ../site/orbits_v1.json --pub "$PUB" --min-objects 250 --max-age-days 30 --max-bytes 150000
+          python3 validate.py ../site/orbits_v2.bin --pub "$PUB" --min-objects 3000 --max-age-days 30 --max-bytes 700000
           test -s ../site/orbits_v1.sig
+          test -s ../site/orbits_v2.sig
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
