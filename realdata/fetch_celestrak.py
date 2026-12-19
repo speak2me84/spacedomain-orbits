@@ -28,12 +28,18 @@ import time
 import urllib.error
 import urllib.request
 
+import tables
+import v2format
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 USER_AGENT = "SpaceDomainDataBuilder/1.0"
 BASE_URL = "https://celestrak.org/NORAD/elements/gp.php"
 MIN_CACHE_AGE_S = 2 * 3600          # CelesTrak updates GP data every 2 h: never ask more often
-SCHEMA = 1
+SCHEMA = 1                          # orbits_v1.json stays schema 1 (T-1042 adds only trailing items and extra keys)
 FIELDS = ["norad", "name", "type", "epoch", "n", "e", "i", "raan", "argp", "m", "bstar", "ndot", "nddot", "elset", "rev", "cls", "desc"]
+# T-1042: appended to every v1 object array AFTER the 17 FIELDS ("fields" stays the same 17 names, so app builds from T-1038 read the file unchanged:
+# they check the field list and ignore extra array items); new builds read them through "extra_fields".
+EXTRA_FIELDS = ["owner", "launch", "op"]
 
 
 class FetchError(Exception):
@@ -46,11 +52,11 @@ def cache_path(cache_dir, query, value):
 
 
 def fetch_source(query, value, cache_dir, max_age_s=MIN_CACHE_AGE_S, offline=False, log=print):
-    """One CSV answer for GROUP=... / INTDES=..., from the cache when it is younger than max_age_s."""
-    if query not in ("GROUP", "INTDES"):
+    """One CSV answer for GROUP=... / INTDES=... (or the SATCAT file: query "SATCAT", value = its URL), from the cache when it is younger than max_age_s."""
+    if query not in ("GROUP", "INTDES", "SATCAT"):
         raise FetchError("unsupported query " + query)
     os.makedirs(cache_dir, exist_ok=True)
-    path = cache_path(cache_dir, query, value)
+    path = cache_path(cache_dir, query, "all" if query == "SATCAT" else value)
     max_age_s = max(max_age_s, MIN_CACHE_AGE_S)
     if os.path.exists(path):
         age = time.time() - os.path.getmtime(path)
@@ -60,7 +66,9 @@ def fetch_source(query, value, cache_dir, max_age_s=MIN_CACHE_AGE_S, offline=Fal
                 return f.read()
     if offline:
         raise FetchError("offline and no cache for %s=%s" % (query, value))
-    url = "%s?%s=%s&FORMAT=csv" % (BASE_URL, query, urllib.request.quote(value))
+    url = value if query == "SATCAT" else "%s?%s=%s&FORMAT=csv" % (BASE_URL, query, urllib.request.quote(value))
+    if not url.startswith("https://celestrak.org/"):
+        raise FetchError("refusing a non-CelesTrak address " + url)
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept-Encoding": "identity"})
     log("fetch  " + url)
     try:
@@ -106,13 +114,15 @@ def compact(x, digits):
     return int(v) if v == int(v) and abs(v) < 1e15 else v
 
 
-def row_to_object(norad, row, entry, types):
+def row_to_object(norad, row, entry, types, sat=None):
     epoch = row["EPOCH"].strip()
     if not epoch.endswith("Z"):
         epoch += "Z"
     t = entry.get("type", "satellite")
     if t not in types:
         raise FetchError("catalog entry %d has unknown type %s" % (norad, t))
+    owner, year, _ = satcat_info(sat)
+    op = entry.get("op") or tables.classify(row.get("OBJECT_NAME", ""), (sat or {}).get("OBJECT_TYPE", ""))[0]
     return [
         norad,
         entry.get("name") or row["OBJECT_NAME"].strip(),
@@ -131,7 +141,20 @@ def row_to_object(norad, row, entry, types):
         int(num(row.get("REV_AT_EPOCH"), 0)),
         (row.get("CLASSIFICATION_TYPE") or "U").strip()[:1] or "U",
         entry.get("desc", ""),
+        owner,
+        year,
+        op,
     ]
+
+
+def satcat_info(sat):
+    """(owner code, launch year, SATCAT object type) of a SATCAT row (None: unknown)."""
+    if not sat:
+        return "UNK", 0, ""
+    owner = (sat.get("OWNER") or "UNK").strip() or "UNK"
+    ld = (sat.get("LAUNCH_DATE") or "").strip()
+    year = int(ld[:4]) if len(ld) >= 4 and ld[:4].isdigit() else 0
+    return owner, year, (sat.get("OBJECT_TYPE") or "").strip()
 
 
 def load_catalog(path):
@@ -139,14 +162,44 @@ def load_catalog(path):
         return json.load(f)
 
 
-def build(catalog, cache_dir, max_age_s=MIN_CACHE_AGE_S, offline=False, log=print, now=None):
-    rows = {}
-    for src in catalog["sources"]:
+def fetch_satcat(catalog, cache_dir, offline=False, log=print):
+    """The SATCAT rows by catalogue number (one request; cached at least 24 h by default, never under 2 h). Empty when the catalogue has no 'big' block."""
+    big = catalog.get("big") or {}
+    sc = big.get("satcat")
+    if not sc:
+        return {}
+    text = fetch_source("SATCAT", sc["url"], cache_dir, max(MIN_CACHE_AGE_S, float(sc.get("max_age_h", 24)) * 3600.0), offline, log)
+    out = parse_csv(text)
+    log("        %d SATCAT records" % len(out))
+    return out
+
+
+def fetch_all(catalog, cache_dir, max_age_s, offline, log, with_big):
+    """GP rows by number, and the first group each number was seen in (the classifier uses it)."""
+    rows, group_of = {}, {}
+    srcs = list(catalog["sources"]) + (list((catalog.get("big") or {}).get("sources", [])) if with_big else [])
+    for src in srcs:
         text = fetch_source(src["query"], src["value"], cache_dir, max_age_s, offline, log)
         got = parse_csv(text)
         log("        %d objects" % len(got))
         for k, v in got.items():
             rows.setdefault(k, v)
+            if src["query"] == "GROUP":
+                group_of.setdefault(k, src["value"])
+    return rows, group_of
+
+
+def types_v2(catalog):
+    t = dict(tables.TYPES_V2)
+    for k, v in catalog["types"].items():
+        if k not in t:
+            t[k] = v
+    return t
+
+
+def build(catalog, cache_dir, max_age_s=MIN_CACHE_AGE_S, offline=False, log=print, now=None, satcat=None, fetched=None):
+    rows, _ = fetched if fetched is not None else fetch_all(catalog, cache_dir, max_age_s, offline, log, False)
+    satcat = satcat or {}
     types = catalog["types"]
     objects, missing = [], []
     for entry in catalog["objects"]:
@@ -155,7 +208,7 @@ def build(catalog, cache_dir, max_age_s=MIN_CACHE_AGE_S, offline=False, log=prin
         if row is None:
             missing.append(norad)
             continue
-        objects.append(row_to_object(norad, row, entry, types))
+        objects.append(row_to_object(norad, row, entry, types, satcat.get(norad)))
     now = now or dt.datetime.now(dt.timezone.utc)
     body = {
         "schema": SCHEMA,
@@ -164,9 +217,113 @@ def build(catalog, cache_dir, max_age_s=MIN_CACHE_AGE_S, offline=False, log=prin
         "count": len(objects),
         "types": types,
         "fields": FIELDS,
+        "extra_fields": EXTRA_FIELDS,
+        "owners": owners_table({o[17] for o in objects}),
         "objects": objects,
     }
     return body, missing
+
+
+def owners_table(codes):
+    return {c: tables.owner_name(c, 2000) for c in sorted(codes)}
+
+
+def _sample_even(lst, cap):
+    """Every k-th of a list sorted by plane (inclination, RAAN), so a capped constellation keeps its shape."""
+    if len(lst) <= cap:
+        return lst
+    lst = sorted(lst, key=lambda o: (round(o["i"], 1), o["raan"], o["norad"]))
+    step = len(lst) / float(cap)
+    return [lst[int(k * step)] for k in range(cap)]
+
+
+def _interleave(lists):
+    """Merge lists so any prefix holds each list in proportion to its size (the app's adaptive cap keeps a fair mix)."""
+    keyed = []
+    for li, lst in enumerate(lists):
+        n = len(lst)
+        for j, o in enumerate(lst):
+            keyed.append(((j + 0.5) / n, li, o))
+    keyed.sort(key=lambda t: (t[0], t[1]))
+    return [t[2] for t in keyed]
+
+
+def big_object(norad, row, sat, group, entry=None):
+    name = (entry or {}).get("name") or row["OBJECT_NAME"].strip()
+    owner, year, st = satcat_info(sat)
+    op, typ, fam = tables.classify(row["OBJECT_NAME"], st, group, owner)
+    if entry:
+        typ = entry.get("type", typ)
+        op = entry.get("op") or op
+    desc = (entry or {}).get("desc") or tables.generic_desc(op, typ)
+    epoch = row["EPOCH"].strip().rstrip("Z") + "Z"
+    return {
+        "norad": norad, "name": name, "type": typ, "epoch_days": v2format.epoch_days(epoch),
+        "n": num(row["MEAN_MOTION"]), "e": num(row["ECCENTRICITY"]), "i": num(row["INCLINATION"]), "raan": num(row["RA_OF_ASC_NODE"]),
+        "argp": num(row["ARG_OF_PERICENTER"]), "m": num(row["MEAN_ANOMALY"]), "bstar": num(row["BSTAR"]),
+        "ndot": num(row["MEAN_MOTION_DOT"]), "nddot": num(row["MEAN_MOTION_DDOT"]),
+        "owner": owner, "launch": year, "op": op, "desc": desc, "flags": 1 if entry else 0, "_fam": fam, "_group": group,
+    }
+
+
+def build_big(catalog, rows, group_of, satcat, now=None, log=print):
+    """The big catalogue (v2 body as JSON: {"header", "objects"}), in drawing-priority order:
+    the 300 hand-picked objects, then every station / navigation / weather / science / bright object, then the rest
+    interleaved (other active satellites, capped constellation samples, debris samples)."""
+    big = catalog["big"]
+    caps = big.get("family_caps", {})
+    deb_cap = int(big.get("debris_cap_per_group", 150))
+    max_n = int(big.get("max_objects", 10000))
+    pri = big.get("priority_groups", [])
+    entries = {int(e["norad"]): e for e in catalog["objects"]}
+    done = set()
+    tier0 = []
+    for e in catalog["objects"]:
+        n = int(e["norad"])
+        if n in rows:
+            tier0.append(big_object(n, rows[n], satcat.get(n), group_of.get(n, ""), e))
+            done.add(n)
+    tier1, other, fams, debris = [], [], {}, {}
+    for n in sorted(rows):
+        if n in done:
+            continue
+        o = big_object(n, rows[n], satcat.get(n), group_of.get(n, ""))
+        if not (0.0 < o["n"] < 20.0) or not (0.0 <= o["e"] < 1.0):
+            continue
+        g = o["_group"]
+        if g.endswith("-debris"):
+            debris.setdefault(g, []).append(o)
+        elif g in pri and o["_fam"] is None:
+            tier1.append(o)
+        elif o["_fam"] is not None:
+            fams.setdefault(o["_fam"], []).append(o)
+        else:
+            other.append(o)
+    tier1.sort(key=lambda o: (pri.index(o["_group"]), o["norad"]))
+    lists = [other]
+    for f in sorted(fams):
+        lst = _sample_even(fams[f], int(caps.get(f, 300)))
+        log("        family %-10s %5d of %5d" % (f, len(lst), len(fams[f])))
+        lists.append(lst)
+    for g in sorted(debris):
+        lst = _sample_even(debris[g], deb_cap)
+        log("        debris %-20s %4d of %5d" % (g, len(lst), len(debris[g])))
+        lists.append(lst)
+    rest = _interleave([l for l in lists if l])
+    objs = (tier0 + tier1 + rest)[:max_n]
+    for o in objs:
+        o.pop("_fam", None)
+        o.pop("_group", None)
+    now = now or dt.datetime.now(dt.timezone.utc)
+    header = {
+        "schema": 2,
+        "generated_utc": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "source": catalog["credit"],
+        "types": types_v2(catalog),
+        "owners": owners_table({o["owner"] for o in objs}),
+        "owners_note": "CIS = USSR for objects launched before 1992, Russia after",
+    }
+    return {"header": header, "objects": objs}
 
 
 def dumps_body(body):
@@ -179,12 +336,16 @@ def main(argv=None):
     ap.add_argument("--catalog", default=os.path.join(HERE, "catalog.json"))
     ap.add_argument("--cache", default=os.path.join(HERE, ".cache"))
     ap.add_argument("--out", default=os.path.join(HERE, "build", "orbits_v1.body.json"))
+    ap.add_argument("--out-v2", default=None, help="T-1042: also write the big catalogue body (JSON; sign.py --v2 packs and signs it)")
     ap.add_argument("--max-age-h", type=float, default=2.0, help="use cached answers younger than this (never below 2 h)")
     ap.add_argument("--offline", action="store_true", help="use only the cache")
     args = ap.parse_args(argv)
     catalog = load_catalog(args.catalog)
     try:
-        body, missing = build(catalog, args.cache, args.max_age_h * 3600.0, args.offline)
+        fetched = fetch_all(catalog, args.cache, args.max_age_h * 3600.0, args.offline, print, bool(args.out_v2))
+        satcat = fetch_satcat(catalog, args.cache, args.offline)
+        body, missing = build(catalog, args.cache, args.max_age_h * 3600.0, args.offline, satcat=satcat, fetched=fetched)
+        big = build_big(catalog, fetched[0], fetched[1], satcat) if args.out_v2 else None
     except FetchError as e:
         print("ERROR: " + str(e), file=sys.stderr)
         return 2
@@ -194,6 +355,11 @@ def main(argv=None):
     with open(args.out, "w", encoding="utf-8") as f:
         f.write(dumps_body(body))
     print("wrote %s: %d objects, %d bytes" % (args.out, body["count"], os.path.getsize(args.out)))
+    if big is not None:
+        os.makedirs(os.path.dirname(os.path.abspath(args.out_v2)), exist_ok=True)
+        with open(args.out_v2, "w", encoding="utf-8") as f:
+            f.write(json.dumps(big, ensure_ascii=False, separators=(",", ":")))
+        print("wrote %s: %d objects (big catalogue body)" % (args.out_v2, len(big["objects"])))
     return 0
 
 

@@ -4,6 +4,8 @@ T-1038: check an orbit payload (or a signed file) before it is published.  Exit 
 
     python3 validate.py build/orbits_v1.body.json
     python3 validate.py build/orbits_v1.json --pub <base64 public key>      (signed file: hash + signature too)
+    python3 validate.py build/orbits_v2.body.json --v2 --min-objects 3000 --max-bytes 700000     (T-1042: the big catalogue body)
+    python3 validate.py build/orbits_v2.bin --pub <base64 public key> --min-objects 3000 --max-bytes 700000
 
 Refuses (the CI job then fails and the last good file stays published) when:
   * fewer than --min-objects objects parse (default 250),
@@ -23,6 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ed25519_pure as ed  # noqa: E402
 import signing  # noqa: E402
+import v2format  # noqa: E402
 from fetch_celestrak import FIELDS, SCHEMA  # noqa: E402
 
 
@@ -89,6 +92,63 @@ def check_body(body, min_objects=250, max_age_days=30.0):
     return errs
 
 
+def check_v2_objects(header, objs, min_objects, max_age_days):
+    """T-1042: the big catalogue's objects (dicts from v2format.parse_body, or the body JSON before packing)."""
+    errs = []
+    try:
+        gen = parse_utc(header["generated_utc"])
+    except Exception:
+        return ["bad generated_utc"]
+    gen_days = (gen.replace(tzinfo=None) - dt.datetime(1949, 12, 31)).total_seconds() / 86400.0
+    types = header.get("types") or {}
+    seen, good = set(), 0
+    for o in objs:
+        try:
+            n = int(o["norad"])
+            if not (1 <= n <= 999999999) or n in seen:
+                raise ValueError("catalogue number %r bad or repeated" % o["norad"])
+            seen.add(n)
+            if o["type"] not in types:
+                raise ValueError("%d: unknown type" % n)
+            if not o["name"]:
+                raise ValueError("%d: no name" % n)
+            age = gen_days - float(o["epoch_days"])
+            if age > max_age_days:
+                raise ValueError("%d: epoch %.1f days old" % (n, age))
+            if age < -1.0:
+                raise ValueError("%d: epoch in the future" % n)
+            if not (0.0 < float(o["n"]) < 20.0) or not (0.0 <= float(o["e"]) < 1.0) or not (0.0 <= float(o["i"]) <= 180.0):
+                raise ValueError("%d: elements out of range" % n)
+            for k in ("raan", "argp", "m"):
+                if not (0.0 <= float(o[k]) <= 360.0):
+                    raise ValueError("%d: %s %r" % (n, k, o[k]))
+            good += 1
+        except Exception as e:  # noqa: BLE001
+            errs.append(str(e))
+    if good < min_objects:
+        errs.append("only %d objects parse (need %d)" % (good, min_objects))
+    if len(errs) > 0 and good >= min_objects and len(errs) <= max(5, good // 100):
+        errs = []      # a handful of odd objects (the app skips them) does not stop the big file
+    return errs
+
+
+def check_v2_file(data, pub):
+    payload, digest, sig = v2format.unwrap(data)
+    errs = []
+    if hashlib.sha256(payload).digest() != digest:
+        errs.append("sha256 mismatch")
+    if pub is not None and not ed.verify(pub, payload, sig):
+        errs.append("signature does not verify")
+    import gzip
+    body = gzip.decompress(payload)
+    if len(body) > 8000000:
+        errs.append("unpacked body too large")
+    header, objs = v2format.parse_body(body)
+    if header.get("schema") != 2:
+        errs.append("schema %r != 2" % header.get("schema"))
+    return errs, header, objs
+
+
 def check_signed(data, pub):
     payload, digest, sig = signing.unwrap(data)
     errs = []
@@ -106,12 +166,31 @@ def main(argv=None):
     ap.add_argument("--min-objects", type=int, default=250)
     ap.add_argument("--max-age-days", type=float, default=30.0)
     ap.add_argument("--max-bytes", type=int, default=150000)
+    ap.add_argument("--v2", action="store_true", help="T-1042: the file is the big catalogue body JSON (before sign.py --v2)")
     args = ap.parse_args(argv)
     with open(args.file, "rb") as f:
         data = f.read()
     errs = []
-    if len(data) > args.max_bytes:
-        errs.append("file is %d bytes (cap %d)" % (len(data), args.max_bytes))
+    if data[:8] == v2format.MAGIC or args.v2:
+        if data[:8] == v2format.MAGIC:
+            if len(data) > args.max_bytes:
+                errs.append("file is %d bytes (cap %d)" % (len(data), args.max_bytes))
+            e, header, objs = check_v2_file(data, base64.b64decode(args.pub) if args.pub else None)
+            errs += e
+        else:
+            big = json.loads(data.decode("utf-8"))
+            header, objs = big["header"], big["objects"]
+            packed = len(v2format.gz(v2format.build_body(header, objs))) + 108
+            if packed > args.max_bytes:
+                errs.append("packed file would be %d bytes (cap %d)" % (packed, args.max_bytes))
+        errs += check_v2_objects(header, objs, args.min_objects, args.max_age_days)
+        if errs:
+            print("REFUSED %s:" % args.file)
+            for e in errs[:40]:
+                print("  " + e)
+            return 1
+        print("OK %s: %d objects, %d bytes" % (args.file, len(objs), len(data)))
+        return 0
     if args.pub:
         e, body = check_signed(data, base64.b64decode(args.pub))
         errs += e

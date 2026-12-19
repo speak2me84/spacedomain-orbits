@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""T-1038: tests of the real-data builder (stdlib unittest, no network).
+"""T-1038 / T-1042: tests of the real-data builder (stdlib unittest, no network).
 
     python3 -m unittest tools/realdata/test_realdata.py      (or: cd tools/realdata && python3 test_realdata.py)
 """
@@ -15,6 +15,11 @@ sys.path.insert(0, HERE)
 import ed25519_pure as ed  # noqa: E402
 import signing  # noqa: E402
 import sign  # noqa: E402
+import gzip  # noqa: E402
+import tables  # noqa: E402
+import v2format  # noqa: E402
+import validate  # noqa: E402
+import fetch_celestrak as fc  # noqa: E402
 
 # RFC 8032 section 7.1, tests 1-3: (secret, public, message, signature)
 RFC = [
@@ -37,6 +42,11 @@ class Ed25519Tests(unittest.TestCase):
             self.assertFalse(ed.verify(pk, msg + b"x", sig))
 
 
+TEST_SEED = os.path.join(HERE, "test_keys", "TEST_ONLY_private_DO_NOT_USE_FOR_RELEASE.b64")
+NO_SEED = "the test private key is not in this copy (the orbits repository kit leaves it out)"
+
+
+@unittest.skipUnless(os.path.exists(TEST_SEED), NO_SEED)
 class SignedFileTests(unittest.TestCase):
     def setUp(self):
         with open(os.path.join(HERE, "test_keys", "TEST_ONLY_private_DO_NOT_USE_FOR_RELEASE.b64")) as f:
@@ -76,6 +86,118 @@ class CatalogTests(unittest.TestCase):
             self.assertTrue(o["name"].strip())
         self.assertIn(25544, ids)
         self.assertTrue(any(i > 99999 for i in ids), "6-digit catalogue numbers are covered")
+
+
+def _obj(n, name="SAT %d", typ="satellite", owner="US", year=2020, op=""):
+    return {"norad": n, "name": (name % n) if "%" in name else name, "type": typ, "epoch_days": 28112.5, "n": 15.5, "e": 0.001, "i": 51.6,
+            "raan": 10.0, "argp": 20.0, "m": 30.0, "bstar": 1e-4, "ndot": 0.0, "nddot": 0.0, "owner": owner, "launch": year, "op": op,
+            "desc": "", "flags": 0}
+
+
+class V2FormatTests(unittest.TestCase):
+    """T-1042: the compact binary file."""
+
+    def setUp(self):
+        self.seed = None
+        if os.path.exists(TEST_SEED):
+            with open(TEST_SEED) as f:
+                self.seed = base64.b64decode(f.read().strip())
+        self.header = {"schema": 2, "generated_utc": "2026-12-19T00:00:00Z", "source": "CelesTrak", "types": {k: {"label": k, "desc": ""} for k in ("station", "science", "comms", "satellite")}}
+        self.objs = [_obj(25544, "ISS", "station", "ISS", 1998, "ISS"), _obj(100000), _obj(5, "VANGUARD 1", "science", "US", 1958), _obj(44713, "STARLINK-1007", "comms", "US", 2019, "SpaceX Starlink")]
+
+    def test_roundtrip_values(self):
+        h, objs = v2format.parse_body(v2format.build_body(dict(self.header), self.objs))
+        self.assertEqual(len(objs), 4)
+        for a, b in zip(self.objs, objs):
+            for k in ("norad", "name", "type", "owner", "launch", "op"):
+                self.assertEqual(a[k], b[k], k)
+            for k in ("e", "i", "raan", "argp", "m"):
+                self.assertAlmostEqual(a[k], b[k], places=4)
+            self.assertEqual(a["n"], b["n"])
+
+    @unittest.skipUnless(os.path.exists(TEST_SEED), NO_SEED)
+    def test_signed_file_verifies_and_tamper_fails(self):
+        full, detached, pub = sign.sign_v2({"header": self.header, "objects": self.objs}, self.seed, test=True)
+        errs, h, objs = validate.check_v2_file(full, pub)
+        self.assertEqual(errs, [])
+        self.assertTrue(h["test"])
+        bad = bytearray(full)
+        bad[40] ^= 1
+        try:
+            errs2, _, _ = validate.check_v2_file(bytes(bad), pub)
+        except Exception:
+            errs2 = ["unreadable"]
+        self.assertTrue(errs2)
+
+    def test_gzip_is_deterministic(self):
+        b = v2format.build_body(dict(self.header), self.objs)
+        self.assertEqual(v2format.gz(b), v2format.gz(b))
+
+    def test_fixture_reads(self):
+        with open(os.path.join(HERE, "test_fixtures", "orbits_v2_sample.bin"), "rb") as f:
+            data = f.read()
+        with open(os.path.join(HERE, "test_keys", "TEST_ONLY_public.b64")) as f:
+            pub = base64.b64decode(f.read().strip())
+        errs, h, objs = validate.check_v2_file(data, pub)
+        self.assertEqual(errs, [])
+        self.assertEqual(objs[0]["norad"], 25544)
+        self.assertLess(len(data), 700000)
+
+
+class TablesTests(unittest.TestCase):
+    def test_owner_names_and_cis_rule(self):
+        self.assertEqual(tables.owner_name("CIS", 1975), "USSR")
+        self.assertEqual(tables.owner_name("CIS", 2022), "Russia")
+        self.assertEqual(tables.owner_name("US", 2000), "United States")
+        self.assertEqual(tables.owner_name("PRC", 2000), "China")
+
+    def test_classify_conservative(self):
+        self.assertEqual(tables.classify("STARLINK-1007")[:2], ("SpaceX Starlink", "comms"))
+        self.assertEqual(tables.classify("FALCON 9 R/B")[1], "rocketbody")
+        self.assertEqual(tables.classify("ONEWEB-0012")[0], "Eutelsat OneWeb")
+        self.assertEqual(tables.classify("NAVSTAR 81 (USA 319)")[:2], ("GPS", "navigation"))
+        self.assertEqual(tables.classify("ISS (ZARYA)")[1], "station")
+        self.assertEqual(tables.classify("ISS OBJECT XK", "", "stations")[1], "satellite")
+        self.assertEqual(tables.classify("SOMESAT 1", "PAYLOAD", "stations")[1], "satellite", "stations-group cubesats stay satellites")
+        self.assertEqual(tables.classify("SOMESAT 1")[:2], ("", "satellite"), "an unknown name gets no operator")
+        self.assertEqual(tables.classify("COSMOS 1408 DEB", "DEB")[1], "debris")
+
+
+class BigCatalogueTests(unittest.TestCase):
+    def test_sample_even_keeps_cap_and_spread(self):
+        lst = [dict(_obj(i), i=50.0 + (i % 5), raan=float(i % 72) * 5) for i in range(1, 1001)]
+        s = fc._sample_even(lst, 100)
+        self.assertEqual(len(s), 100)
+        self.assertEqual(len({o["i"] for o in s}), 5, "every plane keeps members")
+        short = lst[:50]
+        self.assertIs(fc._sample_even(short, 100), short, "under the cap: unchanged")
+
+    def test_interleave_is_proportional(self):
+        a = [{"k": "a"}] * 300
+        b = [{"k": "b"}] * 100
+        m = fc._interleave([a, b])
+        self.assertEqual(len(m), 400)
+        first = [o["k"] for o in m[:40]]
+        self.assertEqual(first.count("b"), 10)
+
+    def test_catalog_big_block(self):
+        with open(os.path.join(HERE, "catalog.json"), encoding="utf-8") as f:
+            cat = json.load(f)
+        big = cat["big"]
+        self.assertLessEqual(big["max_objects"], 10000)
+        self.assertGreaterEqual(big["max_objects"], 6000)
+        self.assertTrue(big["satcat"]["url"].startswith("https://celestrak.org/"))
+        self.assertGreaterEqual(big["satcat"]["max_age_h"], 2)
+        for s in big["sources"]:
+            self.assertIn(s["query"], ("GROUP", "CATNR", "SATCAT"))
+
+    def test_v1_extras_are_appended_after_the_17_fields(self):
+        row = {"EPOCH": "2026-12-19T09:12:58.042368", "OBJECT_NAME": "ISS (ZARYA)", "MEAN_MOTION": "15.5", "ECCENTRICITY": "0.0007", "INCLINATION": "51.6",
+               "RA_OF_ASC_NODE": "103", "ARG_OF_PERICENTER": "144", "MEAN_ANOMALY": "215", "BSTAR": "7e-5", "MEAN_MOTION_DOT": "3e-5", "MEAN_MOTION_DDOT": "0",
+               "ELEMENT_SET_NO": "999", "REV_AT_EPOCH": "1", "CLASSIFICATION_TYPE": "U"}
+        r = fc.row_to_object(25544, row, {"name": "ISS", "type": "station", "op": "ISS"}, {"station": {}}, {"OWNER": "ISS", "LAUNCH_DATE": "1998-11-20"})
+        self.assertEqual(len(r), 20)
+        self.assertEqual(r[17:], ["ISS", 1998, "ISS"])
 
 
 if __name__ == "__main__":

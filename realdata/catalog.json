@@ -1601,5 +1601,64 @@
       "name": "SPACEMOBILE-008",
       "type": "satellite"
     }
-  ]
+  ],
+  "comment_v2": "T-1042: 'big' = the large catalogue (orbits_v2.bin): extra GP groups, the SATCAT join (owner, launch year), per-family caps so one constellation cannot fill the file, the hard maximum. Order of 'priority_groups' = drawing priority.",
+  "big": {
+    "sources": [
+      {
+        "query": "GROUP",
+        "value": "active"
+      },
+      {
+        "query": "GROUP",
+        "value": "cosmos-1408-debris"
+      },
+      {
+        "query": "GROUP",
+        "value": "fengyun-1c-debris"
+      },
+      {
+        "query": "GROUP",
+        "value": "iridium-33-debris"
+      },
+      {
+        "query": "GROUP",
+        "value": "cosmos-2251-debris"
+      }
+    ],
+    "satcat": {
+      "url": "https://celestrak.org/pub/satcat.csv",
+      "max_age_h": 24
+    },
+    "priority_groups": [
+      "stations",
+      "gps-ops",
+      "glo-ops",
+      "galileo",
+      "beidou",
+      "weather",
+      "science",
+      "visual"
+    ],
+    "family_caps": {
+      "starlink": 2500,
+      "oneweb": 400,
+      "kuiper": 400,
+      "qianfan": 300,
+      "guowang": 300,
+      "planet": 250,
+      "spire": 150,
+      "iridium": 120,
+      "globalstar": 100,
+      "orbcomm": 80,
+      "yaogan": 150,
+      "jilin": 150,
+      "iceye": 80,
+      "swarm": 60,
+      "espace": 80,
+      "gonets": 60
+    },
+    "debris_cap_per_group": 150,
+    "max_objects": 10000
+  }
 }
