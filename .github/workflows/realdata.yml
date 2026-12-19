@@ -1,0 +1,65 @@
+# T-1038 (D-1038.2): build, check, sign and publish the real-satellite file (orbits_v1.json + orbits_v1.sig) to GitHub Pages.
+# Every 3 hours and on demand. Any failed step stops the job BEFORE the deploy, so the last good file stays online.
+# Needs: the repository secret REALDATA_SIGNING_KEY (tools/realdata/keygen.py PRIVATE line) and Pages set to "GitHub Actions".
+# CelesTrak usage policy: one request per group per run, never more often than every 2 hours (the cron is every 3 h), generic User-Agent.
+name: realdata
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: realdata
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch from CelesTrak (cached 2 h at least)
+        working-directory: tools/realdata
+        run: python3 fetch_celestrak.py --out build/orbits_v1.body.json
+      - name: Validate the payload
+        working-directory: tools/realdata
+        run: python3 validate.py build/orbits_v1.body.json --min-objects 250 --max-age-days 30 --max-bytes 150000
+      - name: Sign
+        working-directory: tools/realdata
+        env:
+          REALDATA_SIGNING_KEY: ${{ secrets.REALDATA_SIGNING_KEY }}
+        run: |
+          test -n "$REALDATA_SIGNING_KEY" || { echo "REALDATA_SIGNING_KEY secret is missing"; exit 1; }
+          mkdir -p ../../site
+          python3 sign.py build/orbits_v1.body.json ../../site/orbits_v1.json
+      - name: Validate the signed file
+        working-directory: tools/realdata
+        env:
+          REALDATA_SIGNING_KEY: ${{ secrets.REALDATA_SIGNING_KEY }}
+        run: |
+          PUB=$(python3 -I -c "import base64,os,sys; sys.path.insert(0,'.'); import ed25519_pure as e; print(base64.b64encode(e.public_key(base64.b64decode(os.environ['REALDATA_SIGNING_KEY']))).decode())")
+          python3 validate.py ../../site/orbits_v1.json --pub "$PUB" --min-objects 250 --max-age-days 30 --max-bytes 150000
+          test -s ../../site/orbits_v1.sig
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
