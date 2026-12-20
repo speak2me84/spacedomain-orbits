@@ -1630,6 +1630,13 @@
       "url": "https://celestrak.org/pub/satcat.csv",
       "max_age_h": 24
     },
+    "recent": {
+      "group": "last-30-days",
+      "cap_per_family": 40,
+      "debris_cap": 40,
+      "max_objects": 800,
+      "comment": "T-1094 (D-1094): ONE extra request per run (GROUP=last-30-days, same 2 h cache rule): every object of the launches of the last 30 days (payloads, visiting vehicles, spaceplanes, rocket bodies, debris). Drawn right after the priority groups with flags bit 1 (value 2; visiting vehicles also bit 2, value 4); per-constellation and debris caps keep the file in budget."
+    },
     "priority_groups": [
       "stations",
       "gps-ops",

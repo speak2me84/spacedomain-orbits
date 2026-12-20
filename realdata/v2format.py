@@ -11,7 +11,7 @@ the tests and the app (RealOrbitsFileV2.cs). Little-endian throughout.
               f32 e, i, raan, argp, m (deg), bstar, ndot, nddot   (one column each)
               u8 type index (header["type_keys"])   u16 owner index (header["owner_codes"])   u16 launch year (0 = unknown)
               u16 operator index (header["ops"]; 0 = "")   u16 description index (header["descs"]; 0 = "": the type's text)
-              u8 flags (bit 0 = hand-picked object of the 300 list)
+              u8 flags (bit 0 = hand-picked object of the 300 list; T-1094: bit 1 = new launch, last 30 days; bit 2 = visiting vehicle)
               names: u8 length + UTF-8 bytes, per object
 
 The signature covers the gzip bytes, so the app checks the hash and the signature BEFORE it unpacks anything.

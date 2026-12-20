@@ -11,7 +11,9 @@ Refuses (the CI job then fails and the last good file stays published) when:
   * fewer than --min-objects objects parse (default 250),
   * any element set epoch is older than --max-age-days (default 30) at generation time (or in the future by > 1 day),
   * the file is larger than --max-bytes (default 150 000),
-  * the schema, the field list, a catalogue number (1..999 999 999, unique) or an element is out of range.
+  * the schema, the field list, a catalogue number (1..999 999 999, unique) or an element is out of range;
+  * (v2, T-1094) more than --max-objects objects (default 10 000), or a flags byte with an unknown bit.
+The v2 report line also counts the new launches (flags bit 1) and the visiting vehicles (bit 2).
 """
 import argparse
 import base64
@@ -25,6 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ed25519_pure as ed  # noqa: E402
 import signing  # noqa: E402
+import tables  # noqa: E402
 import v2format  # noqa: E402
 from fetch_celestrak import FIELDS, SCHEMA  # noqa: E402
 
@@ -92,9 +95,14 @@ def check_body(body, min_objects=250, max_age_days=30.0):
     return errs
 
 
-def check_v2_objects(header, objs, min_objects, max_age_days):
+def check_v2_objects(header, objs, min_objects, max_age_days, max_objects=10000):
     """T-1042: the big catalogue's objects (dicts from v2format.parse_body, or the body JSON before packing)."""
     errs = []
+    if len(objs) > max_objects:
+        return ["%d objects (cap %d)" % (len(objs), max_objects)]
+    bad_flags = [o.get("norad") for o in objs if int(o.get("flags", 0)) & ~tables.FLAGS_KNOWN]
+    if bad_flags:
+        return ["unknown flags bits on %d objects (first %r)" % (len(bad_flags), bad_flags[0])]
     try:
         gen = parse_utc(header["generated_utc"])
     except Exception:
@@ -132,6 +140,13 @@ def check_v2_objects(header, objs, min_objects, max_age_days):
     return errs
 
 
+def flag_summary(objs):
+    """T-1094: '312 new launches, 4 visiting vehicles' (flags bits 1 and 2)."""
+    nn = sum(1 for o in objs if int(o.get("flags", 0)) & tables.FLAG_NEW)
+    nv = sum(1 for o in objs if int(o.get("flags", 0)) & tables.FLAG_VISITING)
+    return "%d new launches, %d visiting vehicles" % (nn, nv)
+
+
 def check_v2_file(data, pub):
     payload, digest, sig = v2format.unwrap(data)
     errs = []
@@ -167,6 +182,7 @@ def main(argv=None):
     ap.add_argument("--max-age-days", type=float, default=30.0)
     ap.add_argument("--max-bytes", type=int, default=150000)
     ap.add_argument("--v2", action="store_true", help="T-1042: the file is the big catalogue body JSON (before sign.py --v2)")
+    ap.add_argument("--max-objects", type=int, default=10000, help="T-1094: the v2 object cap (the app reads at most 20,000)")
     args = ap.parse_args(argv)
     with open(args.file, "rb") as f:
         data = f.read()
@@ -183,13 +199,13 @@ def main(argv=None):
             packed = len(v2format.gz(v2format.build_body(header, objs))) + 108
             if packed > args.max_bytes:
                 errs.append("packed file would be %d bytes (cap %d)" % (packed, args.max_bytes))
-        errs += check_v2_objects(header, objs, args.min_objects, args.max_age_days)
+        errs += check_v2_objects(header, objs, args.min_objects, args.max_age_days, args.max_objects)
         if errs:
             print("REFUSED %s:" % args.file)
             for e in errs[:40]:
                 print("  " + e)
             return 1
-        print("OK %s: %d objects, %d bytes" % (args.file, len(objs), len(data)))
+        print("OK %s: %d objects, %d bytes (%s)" % (args.file, len(objs), len(data), flag_summary(objs)))
         return 0
     if args.pub:
         e, body = check_signed(data, base64.b64decode(args.pub))

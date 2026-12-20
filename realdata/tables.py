@@ -52,6 +52,14 @@ OPERATORS = [
     ("STARLINK", "SpaceX Starlink", "comms", "starlink"),
     ("FALCON 9", "SpaceX", "rocketbody", None),
     ("FALCON HEAVY", "SpaceX", "rocketbody", None),
+    ("DREAM CHASER", "Sierra Space Dream Chaser", "station", None),     # T-1094 watchlist: the first flight (SSC Demo-1) has not launched yet
+    ("*DREAM CHASER", "Sierra Space Dream Chaser", "station", None),
+    ("TENACITY", "Sierra Space Dream Chaser", "station", None),
+    ("SSC DEMO", "Sierra Space Dream Chaser", "station", None),
+    ("SHOOTING STAR", "Sierra Space Dream Chaser", "station", None),
+    ("STARLINER", "Boeing Starliner", "station", None),
+    ("*STARLINER", "Boeing Starliner", "station", None),
+    ("CST-100", "Boeing Starliner", "station", None),
     ("DRAGON", "SpaceX Dragon", "station", None),
     ("CREW DRAGON", "SpaceX Dragon", "station", None),
     ("STARSHIP", "SpaceX", "satellite", None),
@@ -154,6 +162,11 @@ GENERIC_DESC_BY_OP = {
     "Spire": "A shoebox-sized satellite that tracks ships and planes and senses the weather.",
     "Yaogan": "A Chinese remote-sensing satellite; most fly in small groups.",
     "SpaceX Dragon": "A SpaceX Dragon capsule carrying crew or cargo to a station.",
+    "Sierra Space Dream Chaser": "A Dream Chaser cargo spaceplane or its cargo module: a winged lifting body that lands on a runway.",
+    "Boeing Starliner": "A Boeing Starliner capsule visiting a space station.",
+    "Northrop Grumman Cygnus": "A Cygnus cargo ship bringing supplies to the space station.",
+    "Roscosmos Soyuz": "A Soyuz crew ship docked at or flying to the space station.",
+    "Roscosmos Progress": "A Progress cargo ship docked at or flying to the space station.",
     "SpaceX": "Hardware launched by SpaceX.",
     "Tiangong": "Part of China's Tiangong station traffic: a module or a visiting ship.",
     "ISS": "Part of the International Space Station traffic.",
@@ -212,3 +225,29 @@ def generic_desc(op, typ):
     if op in GENERIC_DESC_BY_OP:
         return GENERIC_DESC_BY_OP[op]
     return ""      # empty: the app shows the type's description
+
+
+# T-1094 (D-1094): visiting vehicles (crew / cargo ships and spaceplanes). An object whose name matches gets flags bit 2 in orbits_v2.bin; the
+# app gives it our own replica by the same name patterns (unity Resources/RealData/blueprints.json, family "vehicle"). Prefix match unless the
+# pattern starts with '*' (anywhere). Rocket bodies and debris of their launches never count.
+VISITING = ["DREAM CHASER", "*DREAM CHASER", "TENACITY", "SSC DEMO", "SHOOTING STAR", "STARLINER", "*STARLINER", "CST-100", "DRAGON", "CREW DRAGON",
+            "CYGNUS", "SOYUZ", "PROGRESS", "HTV", "SHENZHOU", "TIANZHOU"]
+
+# flags bits of orbits_v2.bin (u8)
+FLAG_CURATED = 1       # one of the ~300 hand-picked objects
+FLAG_NEW = 2           # in CelesTrak's last-30-days group at build time (a new launch)
+FLAG_VISITING = 4      # a visiting vehicle (VISITING)
+FLAGS_KNOWN = FLAG_CURATED | FLAG_NEW | FLAG_VISITING
+
+
+def is_visiting(name):
+    up = (name or "").upper().strip()
+    if "R/B" in up or " DEB" in up or up.endswith("DEB"):
+        return False
+    for pat in VISITING:
+        if pat.startswith("*"):
+            if pat[1:] in up:
+                return True
+        elif up.startswith(pat):
+            return True
+    return False

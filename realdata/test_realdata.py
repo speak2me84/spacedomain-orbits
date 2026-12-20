@@ -200,5 +200,125 @@ class BigCatalogueTests(unittest.TestCase):
         self.assertEqual(r[17:], ["ISS", 1998, "ISS"])
 
 
+GP_HEADER = "OBJECT_NAME,OBJECT_ID,EPOCH,MEAN_MOTION,ECCENTRICITY,INCLINATION,RA_OF_ASC_NODE,ARG_OF_PERICENTER,MEAN_ANOMALY,EPHEMERIS_TYPE,CLASSIFICATION_TYPE,NORAD_CAT_ID,ELEMENT_SET_NO,REV_AT_EPOCH,BSTAR,MEAN_MOTION_DOT,MEAN_MOTION_DDOT\n"
+
+
+def _gp(name, norad, intdes="2020-001A", n=15.5, i=51.6):
+    return "%s,%s,2026-12-19T06:00:00.000000,%r,0.0005,%r,10,20,30,0,U,%d,999,100,1e-4,1e-5,0\n" % (name, intdes, n, i, norad)
+
+
+class NewLaunchTests(unittest.TestCase):
+    """T-1094 (D-1094): every feed run also pulls CelesTrak's last-30-days group (one request, cached like every group) so new launches
+    (payloads, visiting vehicles, spaceplanes, rocket bodies) are in the next file, drawn early, flagged, and classified by family."""
+
+    def _catalog(self):
+        with open(os.path.join(HERE, "catalog.json"), encoding="utf-8") as f:
+            cat = json.load(f)
+        cat["sources"] = [{"query": "GROUP", "value": "stations"}]
+        cat["big"]["sources"] = [{"query": "GROUP", "value": "active"}]
+        cat["objects"] = [{"norad": 25544, "name": "ISS", "type": "station", "desc": "x"}]
+        return cat
+
+    def _answers(self):
+        return {
+            ("GROUP", "stations"): GP_HEADER + _gp("ISS (ZARYA)", 25544, "1998-067A") + _gp("CREW DRAGON 12", 66001, "2026-250A"),
+            ("GROUP", "active"): GP_HEADER + _gp("ISS (ZARYA)", 25544, "1998-067A") + "".join(_gp("STARLINK-%d" % k, 60000 + k, "2025-010A") for k in range(60))
+                                 + "".join(_gp("STARLINK-%d" % k, 67000 + k, "2026-260A") for k in range(60)) + _gp("SOMESAT 7", 61000, "2024-002A")
+                                 + _gp("DREAM CHASER", 67100, "2026-270A"),
+            ("GROUP", "last-30-days"): GP_HEADER + "".join(_gp("STARLINK-%d" % k, 67000 + k, "2026-260A") for k in range(60))
+                                       + _gp("DREAM CHASER", 67100, "2026-270A") + _gp("SHOOTING STAR", 67101, "2026-270B")
+                                       + _gp("VULCAN CENTAUR R/B", 67102, "2026-270C", n=14.9) + _gp("OBJECT D", 67103, "2026-270D")
+                                       + "".join(_gp("SOMETHING DEB", 67200 + k, "2026-271%s" % chr(65 + k % 26), n=15.0) for k in range(70))
+                                       + _gp("CREW DRAGON 12", 66001, "2026-250A"),
+        }
+
+    def _fetch(self, cat):
+        calls = []
+        answers = self._answers()
+
+        def fake(query, value, cache_dir, max_age_s=fc.MIN_CACHE_AGE_S, offline=False, log=print):
+            calls.append((query, value))
+            return answers[(query, value)]
+        keep = fc.fetch_source
+        fc.fetch_source = fake
+        try:
+            got = fc.fetch_all(cat, "/nonexistent", fc.MIN_CACHE_AGE_S, False, lambda *a: None, True)
+        finally:
+            fc.fetch_source = keep
+        return got, calls
+
+    def test_one_request_per_group_including_last_30_days(self):
+        cat = self._catalog()
+        (rows, group_of, recent), calls = self._fetch(cat)
+        self.assertIn(("GROUP", "last-30-days"), calls)
+        self.assertEqual(len(calls), len(set(calls)), "never two requests for one query in a run")
+        self.assertEqual(calls[-1], ("GROUP", "last-30-days"), "fetched last: the other groups keep their order")
+        self.assertIn(67102, rows, "a new rocket body (not in 'active') is in the data")
+        self.assertIn(67100, recent)
+        self.assertNotEqual(group_of.get(67000), "last-30-days", "a new Starlink keeps its 'active' classifier group")
+        self.assertEqual(fc.recent_group(cat), "last-30-days")
+
+    def test_new_launches_drawn_early_flagged_capped_and_classified(self):
+        cat = self._catalog()
+        cat["big"]["recent"]["cap_per_family"] = 10
+        cat["big"]["recent"]["debris_cap"] = 5
+        (rows, group_of, recent), _ = self._fetch(cat)
+        big = fc.build_big(cat, rows, group_of, {}, log=lambda *a: None, recent=recent)
+        objs = big["objects"]
+        by = {o["norad"]: o for o in objs}
+        self.assertEqual(objs[0]["norad"], 25544, "the hand-picked list stays first")
+        dc = by[67100]
+        self.assertEqual(dc["type"], "station")
+        self.assertEqual(dc["op"], "Sierra Space Dream Chaser")
+        self.assertTrue(dc["flags"] & tables.FLAG_NEW and dc["flags"] & tables.FLAG_VISITING)
+        self.assertEqual(dc["launch"], 2026, "launch year from the international designator when the SATCAT does not know it yet")
+        self.assertTrue(by[67101]["flags"] & tables.FLAG_VISITING)
+        self.assertEqual(by[67102]["type"], "rocketbody")
+        self.assertFalse(by[67102]["flags"] & tables.FLAG_VISITING, "a rocket body is never a visiting vehicle")
+        self.assertEqual(by[67103]["type"], "satellite", "an unnamed new object gets the generic type")
+        self.assertTrue(by[66001]["flags"] & tables.FLAG_NEW and by[66001]["flags"] & tables.FLAG_VISITING, "a new crew ship in the stations group")
+        self.assertFalse(by[61000]["flags"] & tables.FLAG_NEW, "an old satellite is not new")
+        idx = {o["norad"]: k for k, o in enumerate(objs)}
+        self.assertLess(idx[67100], idx[61000], "the new launches come before the rest")
+        early = [o for o in objs[:idx[61000]] if o["flags"] & tables.FLAG_NEW and o["op"] == "SpaceX Starlink"]
+        self.assertLessEqual(len(early), 10, "one constellation launch is capped in the early tier")
+        self.assertEqual(sum(1 for o in objs if o["norad"] >= 67000 and o["op"] == "SpaceX Starlink"), 60, "the rest of that launch is still in the file")
+        deb = [o for o in objs if o["type"] == "debris"]
+        self.assertEqual(len(deb), 5, "fresh debris capped (and debris groups are separate sources)")
+        self.assertEqual(len(by), len(objs), "no object twice")
+        for o in objs:
+            self.assertEqual(o["flags"] & ~tables.FLAGS_KNOWN, 0)
+        h, back = v2format.parse_body(v2format.build_body(dict(big["header"]), objs))
+        self.assertEqual({o["norad"]: o["flags"] for o in back}, {o["norad"]: o["flags"] for o in objs}, "the flags survive the binary file")
+        self.assertEqual(validate.check_v2_objects(big["header"], objs, 10, 30.0), [])
+        self.assertIn("visiting vehicles", validate.flag_summary(objs))
+
+    def test_validator_refuses_unknown_flags_and_too_many_objects(self):
+        objs = [_obj(10 + k) for k in range(20)]
+        hdr = {"generated_utc": "2026-12-19T12:00:00Z", "types": {"satellite": {}}}
+        for o in objs:
+            o["epoch_days"] = 28112.5
+        self.assertEqual(validate.check_v2_objects(hdr, objs, 10, 30.0), [])
+        self.assertTrue(validate.check_v2_objects(hdr, objs, 10, 30.0, max_objects=19))
+        objs[3]["flags"] = 8
+        self.assertTrue(validate.check_v2_objects(hdr, objs, 10, 30.0))
+
+    def test_visiting_watchlist(self):
+        for n in ("DREAM CHASER", "SSC DEMO-1 (DREAM CHASER)", "SSC DEMO-1", "TENACITY", "STARLINER-1", "CST-100 STARLINER", "CYGNUS NG-24", "CREW DRAGON 12",
+                  "DRAGON CRS-34", "SOYUZ-MS 29", "PROGRESS-MS 33", "SHENZHOU-23", "TIANZHOU-10", "HTV-X2", "SHOOTING STAR"):
+            self.assertTrue(tables.is_visiting(n), n)
+        for n in ("STARLINK-1007", "FALCON 9 R/B", "CZ-7 R/B", "ISS (ZARYA)", "DRAGON DEB", "OBJECT A"):
+            self.assertFalse(tables.is_visiting(n), n)
+
+    def test_size_budget_headroom(self):
+        """The 2026-12-19 file had 8,563 objects in 383,763 bytes (~45 bytes each). The early new-launch tier adds at most big.recent.max_objects,
+        and the file never holds more than big.max_objects: both stay inside the 700 KB validator cap with room to spare."""
+        with open(os.path.join(HERE, "catalog.json"), encoding="utf-8") as f:
+            big = json.load(f)["big"]
+        per = 383763 / 8563.0
+        self.assertLessEqual(big["max_objects"] * per, 700000 * 0.75)
+        self.assertLessEqual((8563 + big["recent"]["max_objects"]) * per, 450000)
+
+
 if __name__ == "__main__":
     unittest.main()
