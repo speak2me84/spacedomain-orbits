@@ -4,6 +4,7 @@
 # Every 3 hours and on demand. Any failed step stops the job BEFORE the deploy, so the last good files stay online.
 # Needs: the repository secret REALDATA_SIGNING_KEY (realdata/keygen.py PRIVATE line) and Pages set to "GitHub Actions".
 # CelesTrak usage policy: one request per group per run, never more often than every 2 hours (the cron is every 3 h), generic User-Agent;
+# T-1094 (D-1094): the groups include last-30-days (new launches: visiting vehicles, spaceplanes, rocket bodies appear within one run, flags bit 1; visiting vehicles bit 2);
 # the SATCAT file (owner, launch date) at most once a day: the .cache folder is kept between runs (actions/cache) and an answer younger than its limit is reused.
 name: realdata
 
@@ -46,7 +47,7 @@ jobs:
         working-directory: realdata
         run: |
           python3 validate.py build/orbits_v1.body.json --min-objects 250 --max-age-days 30 --max-bytes 150000
-          python3 validate.py build/orbits_v2.body.json --v2 --min-objects 3000 --max-age-days 30 --max-bytes 700000
+          python3 validate.py build/orbits_v2.body.json --v2 --min-objects 3000 --max-objects 10000 --max-age-days 30 --max-bytes 700000
       - name: Sign
         working-directory: realdata
         env:
@@ -63,7 +64,7 @@ jobs:
         run: |
           PUB=$(python3 -I -c "import base64,os,sys; sys.path.insert(0,'.'); import ed25519_pure as e; print(base64.b64encode(e.public_key(base64.b64decode(os.environ['REALDATA_SIGNING_KEY']))).decode())")
           python3 validate.py ../site/orbits_v1.json --pub "$PUB" --min-objects 250 --max-age-days 30 --max-bytes 150000
-          python3 validate.py ../site/orbits_v2.bin --pub "$PUB" --min-objects 3000 --max-age-days 30 --max-bytes 700000
+          python3 validate.py ../site/orbits_v2.bin --pub "$PUB" --min-objects 3000 --max-objects 10000 --max-age-days 30 --max-bytes 700000
           test -s ../site/orbits_v1.sig
           test -s ../site/orbits_v2.sig
       - uses: actions/configure-pages@v5
