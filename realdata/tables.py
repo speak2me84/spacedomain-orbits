@@ -63,7 +63,8 @@ OPERATORS = [
     ("DRAGON", "SpaceX Dragon", "station", None),
     ("CREW DRAGON", "SpaceX Dragon", "station", None),
     ("STARSHIP", "SpaceX", "satellite", None),
-    ("SWARM", "SpaceX Swarm", "comms", "swarm"),
+    ("SPACEBEE", "SpaceX Swarm", "comms", "swarm"),
+    ("SWARM ", "ESA", "satellite", None),      # ESA's Swarm A / B / C science satellites, not the SpaceBEE constellation
     ("TRANSPORTER", "SpaceX", "satellite", None),
     ("ONEWEB", "Eutelsat OneWeb", "comms", "oneweb"),
     ("KUIPER", "Amazon Kuiper", "comms", "kuiper"),
